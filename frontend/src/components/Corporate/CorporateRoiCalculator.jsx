@@ -3,11 +3,11 @@ import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, ShieldCheck, Scale, Sparkles, Sliders, AlertCircle } from 'lucide-react';
 
 export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
-  // If real evaluations exist, calibrate initial headcount to real count, otherwise default to a clean base 50
-  const initialHeadcount = evaluatedCount > 0 ? evaluatedCount : 50;
+  // If real evaluations exist, calibrate initial headcount to real count, otherwise default to a clean base 30
+  const initialHeadcount = evaluatedCount > 0 ? evaluatedCount : 30;
   const [headcount, setHeadcount] = useState(initialHeadcount);
   const [avgSalary, setAvgSalary] = useState(4500);
-  const [turnoverRate, setTurnoverRate] = useState(18); // 18% ao ano
+  const [turnoverRate, setTurnoverRate] = useState(25); // 25% ao ano
 
   useEffect(() => {
     if (evaluatedCount > 0) {
@@ -18,7 +18,7 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
   // Calculations:
   // 1. Turnover Cost = (Headcount * (TurnoverRate / 100)) * (AvgSalary * 1.5) [Custo médio de substituição é 1.5x o salário]
   // Estimativa de redução de 25% no turnover com NR-1/GRO
-  const annualTurnovers = headcount * (turnoverRate / 100);
+  const annualTurnovers = Math.round(headcount * (turnoverRate / 100));
   const totalTurnoverCost = annualTurnovers * (avgSalary * 1.5);
   const turnoverSavings = totalTurnoverCost * 0.25;
 
@@ -63,7 +63,7 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
           <p className="text-xs text-slate-300 text-pretty">
             {evaluatedCount > 0 
               ? `Calibrado dinamicamente com os ${evaluatedCount} colaboradores avaliados na sua empresa. Arraste para simular projeções de expansão.`
-              : 'Arraste as barras abaixo para simular o número de funcionários e salários da sua empresa e estimar a economia anual.'}
+              : 'Arraste as barras abaixo para simular o número de funcionários, salários e rotatividade histórica da sua empresa.'}
           </p>
         </div>
 
@@ -94,6 +94,7 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
               <span>5</span>
+              <span>30 (PME)</span>
               <span>250</span>
               <span>500</span>
               <span>1.000</span>
@@ -109,7 +110,7 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
             <input
               type="range"
               min="1500"
-              max="20000"
+              max="25000"
               step="250"
               value={avgSalary}
               onChange={(e) => setAvgSalary(Number(e.target.value))}
@@ -117,22 +118,24 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
               <span>R$ 1.500</span>
-              <span>R$ 8.000</span>
-              <span>R$ 15.000</span>
-              <span>R$ 20.000</span>
+              <span>R$ 4.500</span>
+              <span>R$ 10.000</span>
+              <span>R$ 25.000</span>
             </div>
           </div>
 
-          {/* Slider 3: Turnover Rate */}
+          {/* Slider 3: Turnover Rate (Now up to 150%) */}
           <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Taxa Anual de Turnover Estimada:</span>
-              <strong className="font-mono text-rose-300">{turnoverRate}% ao ano</strong>
+              <span className="font-semibold text-slate-200">Taxa Anual de Turnover (Rotatividade):</span>
+              <strong className={`font-mono ${turnoverRate >= 80 ? 'text-rose-400 font-extrabold' : turnoverRate >= 40 ? 'text-amber-400' : 'text-slate-200'}`}>
+                {turnoverRate}% ao ano {turnoverRate >= 100 ? '⚠️ (Troca total da equipe)' : ''}
+              </strong>
             </div>
             <input
               type="range"
               min="5"
-              max="50"
+              max="150"
               step="1"
               value={turnoverRate}
               onChange={(e) => setTurnoverRate(Number(e.target.value))}
@@ -140,10 +143,14 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
               <span>5% (Baixo)</span>
-              <span>18% (Típico)</span>
-              <span>35% (Elevado)</span>
-              <span>50% (Crítico)</span>
+              <span>25% (Mercado)</span>
+              <span>50% (Alto)</span>
+              <span className="text-rose-400 font-bold">100% (Troca Total)</span>
+              <span>150%</span>
             </div>
+            <span className="text-[10px] text-slate-400 block pt-0.5">
+              💡 Representa aproximadamente <strong>{annualTurnovers} substituições/demissões</strong> por ano para um quadro de {headcount} pessoas.
+            </span>
           </div>
         </div>
 
@@ -166,7 +173,7 @@ export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
             {/* Savings Breakdown */}
             <div className="w-full space-y-2 text-[11px] text-left border-t border-white/10 pt-3">
               <div className="flex justify-between text-slate-300">
-                <span>Retenção de Talentos (Turnover):</span>
+                <span>Retenção de Talentos ({annualTurnovers} demissões evitadas):</span>
                 <strong className="font-mono text-white">{formatCurrency(turnoverSavings)}</strong>
               </div>
               <div className="flex justify-between text-slate-300">

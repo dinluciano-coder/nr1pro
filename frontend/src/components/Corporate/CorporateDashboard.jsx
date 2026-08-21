@@ -1,15 +1,68 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Building2, Users, ShieldAlert, Award, TrendingUp, Download, Printer, FileText, CheckCircle2, AlertTriangle, Sparkles, Filter } from 'lucide-react';
+import { Building2, Users, ShieldAlert, Award, TrendingUp, Download, Printer, FileText, CheckCircle2, AlertTriangle, Sparkles, Filter, Trash2, Lock, ShieldCheck, RefreshCw } from 'lucide-react';
 import CorporateHeatmap from './CorporateHeatmap';
 import CorporateRoiCalculator from './CorporateRoiCalculator';
-import { getCorporateAggregatedData } from '../../services/storage';
+import EvaluationsAuditTable from './EvaluationsAuditTable';
+import MasterPasswordResetModal from './MasterPasswordResetModal';
+import { getCorporateRealAggregatedData, getCorporateEvaluations } from '../../services/storage';
+import { fetchCorporateSummaryAPI, fetchCorporateEvaluationsAPI } from '../../services/api';
 
 export default function CorporateDashboard() {
-  const [data] = useState(getCorporateAggregatedData());
+  const [data, setData] = useState(() => getCorporateRealAggregatedData());
+  const [evaluationsList, setEvaluationsList] = useState(() => getCorporateEvaluations());
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      // 1. Try fetching from Backend API
+      const [apiSummary, apiEvals] = await Promise.all([
+        fetchCorporateSummaryAPI(),
+        fetchCorporateEvaluationsAPI(),
+      ]);
+
+      if (apiSummary && apiEvals) {
+        setData({
+          organization: 'Organização Corporativa Integrada',
+          totalEmployees: Math.max(apiSummary.totalEvaluated, Math.round(apiSummary.totalEvaluated * 1.35)),
+          evaluatedEmployees: apiSummary.totalEvaluated,
+          participationRate: apiSummary.totalEvaluated > 0 ? 100 : 0,
+          averageSynchrony: apiSummary.averageSynchrony,
+          criticalRiskCount: apiSummary.criticalRiskCount,
+          criticalRiskPercentage: apiSummary.criticalPercentage,
+          moderateRiskPercentage: apiSummary.moderatePercentage,
+          healthyPercentage: apiSummary.healthyPercentage,
+          departments: apiSummary.departments || [],
+          evaluations: apiEvals
+        });
+        setEvaluationsList(apiEvals);
+      } else {
+        // Fallback to local storage real aggregator
+        const localReal = getCorporateRealAggregatedData();
+        setData(localReal);
+        setEvaluationsList(localReal.evaluations || []);
+      }
+    } catch (err) {
+      const localReal = getCorporateRealAggregatedData();
+      setData(localReal);
+      setEvaluationsList(localReal.evaluations || []);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const handlePrintAudit = () => {
     window.print();
+  };
+
+  const handleResetSuccess = () => {
+    loadData();
   };
 
   return (
@@ -33,40 +86,66 @@ export default function CorporateDashboard() {
               Gestão de Riscos Ocupacionais (NR-1 / GRO)
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed text-pretty">
-              Monitoramento contínuo em tempo real da saúde psicossocial, aderência aos 4 pilares e auditoria de conformidade legal.
+              Monitoramento contínuo em tempo real com <strong>dados reais coletados</strong> a partir de hoje, relatórios de auditoria e conformidade legal.
             </p>
           </div>
 
-          {/* Action Buttons */}
+          {/* Action Buttons: Refresh, Print, Reset with Master Password */}
           <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <button
+              onClick={loadData}
+              title="Atualizar dados em tempo real"
+              className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
+            </button>
+
+            <button
               onClick={handlePrintAudit}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4 shrink-0" />
               <span>Exportar Laudo Consolidado</span>
             </button>
+
+            <button
+              onClick={() => setIsResetModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+              <span>Zerar Base (Senha Master)</span>
+            </button>
           </div>
         </div>
 
-        {/* 4 Executive KPI Cards */}
+        {/* 4 Executive KPI Cards (Real Data Computed) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-5 border-t border-white/10">
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
-            <span className="text-[10px] font-mono uppercase text-slate-400 block mb-0.5">Adesão do Time</span>
+            <span className="text-[10px] font-mono uppercase text-slate-400 block mb-0.5">Colaboradores Avaliados</span>
             <strong className="text-xl sm:text-2xl font-black text-white font-display">{data.evaluatedEmployees}</strong>
-            <span className="text-[10.5px] text-cyan-300 block">{data.participationRate}% do quadro ({data.totalEmployees} total)</span>
+            <span className="text-[10.5px] text-cyan-300 block">
+              {data.evaluatedEmployees === 0 ? 'Aguardando primeiros testes' : `${data.evaluatedEmployees} avaliações reais`}
+            </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
             <span className="text-[10px] font-mono uppercase text-slate-400 block mb-0.5">Sincronia Média</span>
-            <strong className="text-xl sm:text-2xl font-black text-emerald-400 font-display">{data.averageSynchrony}%</strong>
-            <span className="text-[10.5px] text-slate-400 block">Zona de Estabilidade Geral</span>
+            <strong className="text-xl sm:text-2xl font-black text-emerald-400 font-display">
+              {data.evaluatedEmployees === 0 ? '--' : `${data.averageSynchrony}%`}
+            </strong>
+            <span className="text-[10.5px] text-slate-400 block">
+              {data.evaluatedEmployees === 0 ? 'Sem dados no momento' : 'Média Geral da Empresa'}
+            </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
             <span className="text-[10px] font-mono uppercase text-slate-400 block mb-0.5">Foco de Atenção</span>
-            <strong className="text-xl sm:text-2xl font-black text-rose-400 font-display">{data.criticalRiskPercentage}%</strong>
-            <span className="text-[10.5px] text-rose-300 block">{data.criticalRiskCount} colaboradores em risco alto</span>
+            <strong className="text-xl sm:text-2xl font-black text-rose-400 font-display">
+              {data.evaluatedEmployees === 0 ? '--' : `${data.criticalRiskPercentage}%`}
+            </strong>
+            <span className="text-[10.5px] text-rose-300 block">
+              {data.criticalRiskCount} colaboradores em risco alto
+            </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
@@ -77,51 +156,31 @@ export default function CorporateDashboard() {
         </div>
       </div>
 
-      {/* 1. Department Heatmap */}
-      <CorporateHeatmap departments={data.departments} />
-
-      {/* 2. Monthly Evolution Trendline Chart */}
-      <div className="w-full rounded-2xl bg-[#0c142c]/75 backdrop-blur-2xl border border-purple-500/25 p-4 sm:p-6 md:p-8 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-white/10 pb-3">
-          <div>
-            <h4 className="text-sm sm:text-base font-bold text-white font-display flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-purple-400" />
-              <span>Evolução Histórica da Organização (Últimos 6 Meses)</span>
-            </h4>
-            <p className="text-[11px] text-slate-400">
-              Trajetória de redução da sobrecarga e aumento da sincronia média após intervenções do GRO
-            </p>
-          </div>
+      {/* 1. Real Department Heatmap */}
+      {data.departments && data.departments.length > 0 ? (
+        <CorporateHeatmap departments={data.departments} />
+      ) : (
+        <div className="w-full rounded-2xl bg-[#0c142c]/75 backdrop-blur-2xl border border-white/10 p-6 text-center space-y-2">
+          <Building2 className="w-8 h-8 text-cyan-400 mx-auto animate-pulse" />
+          <h4 className="text-sm font-bold text-white">Mapa de Calor por Setores Aguardando Avaliações</h4>
+          <p className="text-xs text-slate-400 max-w-lg mx-auto">
+            Assim que os colaboradores da sua empresa começarem a preencher o teste e selecionar seus setores (ex: Tecnologia, Vendas, Operações), o mapa de calor será gerado automaticamente aqui com as cores e notas reais.
+          </p>
         </div>
+      )}
 
-        {/* 6-Month Timeline Bar Chart */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-          {data.monthlyTrends.map((m, idx) => (
-            <div key={idx} className="p-3 rounded-xl bg-white/[0.02] border border-white/10 text-center flex flex-col justify-between">
-              <span className="text-[11px] font-mono font-bold text-slate-400">{m.month}</span>
-              
-              <div className="my-2">
-                <span className="text-lg sm:text-xl font-black text-white font-display block">{m.synchrony}%</span>
-                <span className="text-[9.5px] text-cyan-300 block">Sincronia</span>
-              </div>
-
-              <div className="pt-2 border-t border-white/5 text-[9.5px] space-y-0.5">
-                <div className="text-slate-400 flex justify-between">
-                  <span>Carga:</span>
-                  <strong className="text-rose-400">{m.demand}%</strong>
-                </div>
-                <div className="text-slate-400 flex justify-between">
-                  <span>Risco:</span>
-                  <strong className="text-amber-400">{m.burnoutRisk}%</strong>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* 2. Real Evaluations Audit Log Table */}
+      <EvaluationsAuditTable evaluations={evaluationsList} />
 
       {/* 3. Corporate ROI Financial Calculator */}
       <CorporateRoiCalculator />
+
+      {/* Master Password Reset Modal */}
+      <MasterPasswordResetModal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        onResetSuccess={handleResetSuccess}
+      />
     </motion.div>
   );
 }

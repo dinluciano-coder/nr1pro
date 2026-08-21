@@ -38,17 +38,46 @@ export async function submitAssessment(answers, metadata) {
   }
 }
 
-export async function fetchBenchmarking(sector) {
+export async function fetchCorporateSummaryAPI() {
   try {
-    const url = sector 
-      ? `${API_BASE_URL}/benchmarking?sector=${encodeURIComponent(sector)}`
-      : `${API_BASE_URL}/benchmarking`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Failed to fetch benchmarks');
+    const response = await fetch(`${API_BASE_URL}/corporate/summary`);
+    if (!response.ok) throw new Error('Failed to fetch corporate summary');
     return await response.json();
   } catch (err) {
-    console.warn('Using client-side benchmark fallback');
-    return generateFallbackBenchmarks(sector);
+    console.warn('Backend corporate summary offline, using local storage aggregation:', err.message);
+    return null;
+  }
+}
+
+export async function fetchCorporateEvaluationsAPI() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/corporate/evaluations`);
+    if (!response.ok) throw new Error('Failed to fetch corporate evaluations');
+    return await response.json();
+  } catch (err) {
+    console.warn('Backend corporate evaluations offline, using local storage log:', err.message);
+    return null;
+  }
+}
+
+export async function resetCorporateDatabaseAPI(masterPassword) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/corporate/reset`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ master_password: masterPassword }),
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.detail || 'Senha Master incorreta ou falha no reset.');
+    }
+
+    return await response.json();
+  } catch (err) {
+    throw err;
   }
 }
 

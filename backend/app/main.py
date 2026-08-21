@@ -5,19 +5,14 @@ from contextlib import asynccontextmanager
 
 from .config import settings
 from .database import engine, Base, SessionLocal
-from .seed_data import seed_benchmark_data
 from .routes.assessment import router as assessment_router
 from .routes.benchmarking import router as benchmarking_router
+from .routes.corporate import router as corporate_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Create tables and seed initial benchmark data
+    # Startup: Create tables
     Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_benchmark_data(db)
-    finally:
-        db.close()
     yield
     # Shutdown logic
 
@@ -43,6 +38,7 @@ app.add_middleware(
 # Register routes
 app.include_router(assessment_router, prefix=settings.API_V1_STR)
 app.include_router(benchmarking_router, prefix=settings.API_V1_STR)
+app.include_router(corporate_router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():

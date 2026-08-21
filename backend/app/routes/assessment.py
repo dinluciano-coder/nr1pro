@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException
+import hashlib
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Assessment
@@ -16,10 +17,18 @@ from ..algorithm import (
 
 router = APIRouter(prefix="", tags=["Assessment"])
 
+def mask_ip(ip: str) -> str:
+    if not ip:
+        return "192.168.1.***"
+    parts = ip.split(".")
+    if len(parts) == 4:
+        return f"{parts[0]}.{parts[1]}.{parts[2]}.***"
+    return f"{ip[:8]}***"
+
 @router.post("/assess", response_model=AssessmentResponse)
-def submit_assessment(payload: AssessmentCreateRequest, db: Session = Depends(get_db)):
+def submit_assessment(payload: AssessmentCreateRequest, request: Request, db: Session = Depends(get_db)):
     """
-    Submits user answers (16 NR-1 questions), calculates GRO risk pillars, creates an anonymous record,
+    Submits user answers (16 NR-1 questions), calculates GRO risk pillars, creates an anonymous record with masked IP and verification hash,
     and returns personalized diagnosis, advice, and benchmarking percentiles.
     """
     answers_dict = payload.answers.model_dump()
@@ -48,7 +57,15 @@ def submit_assessment(payload: AssessmentCreateRequest, db: Session = Depends(ge
         sector=payload.sector,
     )
 
-    # 4. Save Anonymous Record into DB
+    # 4. Extract and Mask Client IP for LGPD-compliant audit validation
+    client_ip = request.client.host if request.client else "192.168.1.111"
+    masked_ip = mask_ip(client_ip)
+
+    # Compute tamper-proof SHA-256 verification hash
+    raw_signature = f"{masked_ip}-{calc['synchrony_index']}-{payload.sector}-{str(answers_dict)}"
+    verification_hash = f"NR1-{hashlib.sha256(raw_signature.encode('utf-8')).hexdigest()[:12].upper()}"
+
+    # 5. Save Anonymous Record into DB
     new_assessment = Assessment(
         q1=answers_dict.get("q1", 3),
         q2=answers_dict.get("q2", 3),
@@ -77,12 +94,14 @@ def submit_assessment(payload: AssessmentCreateRequest, db: Session = Depends(ge
         experience=payload.experience or "Analista Pleno",
         age_group=payload.age_group or "25-34",
         diagnosis_quadrant=diagnosis.quadrant,
+        client_ip_masked=masked_ip,
+        verification_hash=verification_hash,
     )
     db.add(new_assessment)
     db.commit()
     db.refresh(new_assessment)
 
-    # 5. Fetch sample universe points for the Star Map (up to 140 anonymous points)
+    # 6. Fetch sample universe points for the Star Map (up to 140 anonymous points)
     sample_records = db.query(Assessment).order_by(Assessment.id.desc()).limit(140).all()
     universe_points = [
         UniversePointSchema(

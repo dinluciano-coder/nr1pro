@@ -48,7 +48,9 @@ class Assessment(Base):
     experience = Column(String(100), default="Analista Pleno")
     age_group = Column(String(50), default="25-34")
     
-    # Diagnosis summary
+    # Diagnosis summary & Audit Verification (LGPD Masked)
     diagnosis_quadrant = Column(String(100), nullable=True)
+    client_ip_masked = Column(String(50), nullable=True)
+    verification_hash = Column(String(64), nullable=True)
     
     created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)

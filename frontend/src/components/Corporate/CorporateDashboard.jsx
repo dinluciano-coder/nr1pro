@@ -173,7 +173,7 @@ export default function CorporateDashboard() {
       <EvaluationsAuditTable evaluations={evaluationsList} />
 
       {/* 3. Corporate ROI Financial Calculator */}
-      <CorporateRoiCalculator />
+      <CorporateRoiCalculator evaluatedCount={data.evaluatedEmployees} />
 
       {/* Master Password Reset Modal */}
       <MasterPasswordResetModal

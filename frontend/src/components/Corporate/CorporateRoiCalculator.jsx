@@ -1,11 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { DollarSign, TrendingUp, ShieldCheck, Scale, Sparkles, AlertCircle } from 'lucide-react';
+import { DollarSign, TrendingUp, ShieldCheck, Scale, Sparkles, Sliders, AlertCircle } from 'lucide-react';
 
-export default function CorporateRoiCalculator() {
-  const [headcount, setHeadcount] = useState(480);
-  const [avgSalary, setAvgSalary] = useState(6500);
-  const [turnoverRate, setTurnoverRate] = useState(22); // 22% ao ano
+export default function CorporateRoiCalculator({ evaluatedCount = 0 }) {
+  // If real evaluations exist, calibrate initial headcount to real count, otherwise default to a clean base 50
+  const initialHeadcount = evaluatedCount > 0 ? evaluatedCount : 50;
+  const [headcount, setHeadcount] = useState(initialHeadcount);
+  const [avgSalary, setAvgSalary] = useState(4500);
+  const [turnoverRate, setTurnoverRate] = useState(18); // 18% ao ano
+
+  useEffect(() => {
+    if (evaluatedCount > 0) {
+      setHeadcount(evaluatedCount);
+    }
+  }, [evaluatedCount]);
 
   // Calculations:
   // 1. Turnover Cost = (Headcount * (TurnoverRate / 100)) * (AvgSalary * 1.5) [Custo médio de substituição é 1.5x o salário]
@@ -26,7 +34,7 @@ export default function CorporateRoiCalculator() {
   const totalSavings = Math.round(turnoverSavings + absenteeismSavings + legalLiabilitiesAvoided);
 
   // ROI Múltiplo (Custo estimado do programa NR-1 = R$ 15/colaborador/mês)
-  const programCost = headcount * 15 * 12;
+  const programCost = Math.max(1, headcount * 15 * 12);
   const roiMultiple = (totalSavings / programCost).toFixed(1);
 
   const formatCurrency = (val) => {
@@ -46,14 +54,16 @@ export default function CorporateRoiCalculator() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 border-b border-white/10 pb-3 sm:pb-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-[9.5px] sm:text-[10px] font-mono uppercase font-bold mb-1 whitespace-nowrap">
-            <DollarSign className="w-3 h-3 text-emerald-400" />
-            <span>Inteligência Financeira B2B</span>
+            <Sliders className="w-3 h-3 text-emerald-400" />
+            <span>Simulador Financeiro de Cenários (Arraste para o tamanho da sua empresa)</span>
           </div>
           <h4 className="text-base sm:text-lg font-bold text-white font-display">
             Calculadora de ROI do Bem-Estar & Prejuízos Evitados
           </h4>
           <p className="text-xs text-slate-300 text-pretty">
-            Simule o impacto financeiro direto da implementação da NR-1 / GRO no balanço da empresa.
+            {evaluatedCount > 0 
+              ? `Calibrado dinamicamente com os ${evaluatedCount} colaboradores avaliados na sua empresa. Arraste para simular projeções de expansão.`
+              : 'Arraste as barras abaixo para simular o número de funcionários e salários da sua empresa e estimar a economia anual.'}
           </p>
         </div>
 
@@ -70,22 +80,23 @@ export default function CorporateRoiCalculator() {
           {/* Slider 1: Headcount */}
           <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Número de Colaboradores:</span>
+              <span className="font-semibold text-slate-200">Número de Colaboradores (Quadro Total):</span>
               <strong className="font-mono text-cyan-300">{headcount} pessoas</strong>
             </div>
             <input
               type="range"
-              min="20"
-              max="2000"
-              step="10"
+              min="5"
+              max="1000"
+              step="5"
               value={headcount}
               onChange={(e) => setHeadcount(Number(e.target.value))}
               className="w-full h-2 cursor-pointer"
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
-              <span>20</span>
+              <span>5</span>
+              <span>250</span>
+              <span>500</span>
               <span>1.000</span>
-              <span>2.000</span>
             </div>
           </div>
 
@@ -97,30 +108,31 @@ export default function CorporateRoiCalculator() {
             </div>
             <input
               type="range"
-              min="2000"
-              max="25000"
-              step="500"
+              min="1500"
+              max="20000"
+              step="250"
               value={avgSalary}
               onChange={(e) => setAvgSalary(Number(e.target.value))}
               className="w-full h-2 cursor-pointer"
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
-              <span>R$ 2.000</span>
-              <span>R$ 12.000</span>
-              <span>R$ 25.000</span>
+              <span>R$ 1.500</span>
+              <span>R$ 8.000</span>
+              <span>R$ 15.000</span>
+              <span>R$ 20.000</span>
             </div>
           </div>
 
           {/* Slider 3: Turnover Rate */}
           <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Taxa Anual de Turnover:</span>
+              <span className="font-semibold text-slate-200">Taxa Anual de Turnover Estimada:</span>
               <strong className="font-mono text-rose-300">{turnoverRate}% ao ano</strong>
             </div>
             <input
               type="range"
               min="5"
-              max="60"
+              max="50"
               step="1"
               value={turnoverRate}
               onChange={(e) => setTurnoverRate(Number(e.target.value))}
@@ -128,8 +140,9 @@ export default function CorporateRoiCalculator() {
             />
             <div className="flex justify-between text-[9.5px] text-slate-400">
               <span>5% (Baixo)</span>
-              <span>25% (Média Mercado)</span>
-              <span>60% (Crítico)</span>
+              <span>18% (Típico)</span>
+              <span>35% (Elevado)</span>
+              <span>50% (Crítico)</span>
             </div>
           </div>
         </div>

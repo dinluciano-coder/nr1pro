@@ -10,7 +10,7 @@ from ..models import Assessment
 
 router = APIRouter(prefix="/corporate", tags=["Corporate B2B"])
 
-MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "luciano2026")
+MASTER_PASSWORD = os.getenv("MASTER_PASSWORD", "327905")
 
 class ResetRequest(BaseModel):
     master_password: str

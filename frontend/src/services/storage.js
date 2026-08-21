@@ -4,7 +4,7 @@ const LOCAL_STORAGE_KEY = 'nr1pro_user_assessments';
 const HABIT_STORAGE_KEY = 'nr1pro_habit_progress';
 const CORPORATE_EVALUATIONS_KEY = 'nr1pro_corporate_evaluations';
 
-const DEFAULT_MASTER_PASSWORD = 'luciano2026';
+const DEFAULT_MASTER_PASSWORD = '327905';
 
 /**
  * Save user assessment to local device memory

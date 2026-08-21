@@ -16,13 +16,19 @@ import IdealComparisonCard from './components/Dashboard/IdealComparisonCard';
 import RiskMatrixCard from './components/Dashboard/RiskMatrixCard';
 import WhatIfSimulator from './components/Dashboard/WhatIfSimulator';
 import SomaticHealthTracker from './components/Dashboard/SomaticHealthTracker';
+import EvolutionTrackerCard from './components/Dashboard/EvolutionTrackerCard';
+import HabitJourneyCard from './components/Dashboard/HabitJourneyCard';
+import CorporateDashboard from './components/Corporate/CorporateDashboard';
 import LeadershipDialogueModal from './components/Dashboard/LeadershipDialogueModal';
 import RightsGuideModal from './components/Dashboard/RightsGuideModal';
+import AIMentorModal from './components/AI/AIMentorModal';
+import ZenDecompressionModal from './components/Zen/ZenDecompressionModal';
 import PrintReportView from './components/Dashboard/PrintReportView';
 import GlassCard from './components/UI/GlassCard';
 import { QUESTIONS } from './data/questions';
 import { submitAssessment } from './services/api';
-import { Sparkles, ShieldCheck, ArrowRight, Share2, Download, Printer, RefreshCw, AlertTriangle, MessageSquare, Scale } from 'lucide-react';
+import { saveLocalAssessment } from './services/storage';
+import { Sparkles, ShieldCheck, ArrowRight, Share2, Download, Printer, RefreshCw, AlertTriangle, MessageSquare, Scale, Bot, Wind, Building2 } from 'lucide-react';
 
 const INITIAL_ANSWERS = {
   q1: 3,
@@ -44,6 +50,7 @@ const INITIAL_ANSWERS = {
 };
 
 export default function App() {
+  const [appMode, setAppMode] = useState('employee'); // 'employee' | 'corporate'
   const [stepState, setStepState] = useState('intro'); // 'intro' | 'questionnaire' | 'loading' | 'dashboard'
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState(INITIAL_ANSWERS);
@@ -58,6 +65,8 @@ export default function App() {
   // Modals state
   const [isDialogueModalOpen, setIsDialogueModalOpen] = useState(false);
   const [isRightsModalOpen, setIsRightsModalOpen] = useState(false);
+  const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
+  const [isZenModalOpen, setIsZenModalOpen] = useState(false);
 
   const currentQuestion = QUESTIONS[currentQuestionIndex];
 
@@ -95,6 +104,9 @@ export default function App() {
           setAssessmentResult(result);
           setStepState('dashboard');
           
+          // Save to local device history (100% privacy & LGPD compliant)
+          saveLocalAssessment(result, metadata);
+
           // Trigger confetti ONLY if the employee is in healthy/flow state (>= 70%)
           if (result.userScores.synchronyIndex >= 70) {
             confetti({
@@ -129,6 +141,8 @@ export default function App() {
     setStepState('intro');
     setIsDialogueModalOpen(false);
     setIsRightsModalOpen(false);
+    setIsMentorModalOpen(false);
+    setIsZenModalOpen(false);
   };
 
   const handlePrint = () => {
@@ -155,258 +169,293 @@ export default function App() {
         {/* Background Animated Gradient Mesh */}
         <BackgroundMesh />
 
-        {/* Global Glass Header */}
+        {/* Global Glass Header with Mode Switcher */}
         <Header
           currentStep={currentQuestionIndex + 1}
           totalSteps={QUESTIONS.length}
           onReset={handleReset}
           isDashboard={stepState === 'dashboard'}
+          appMode={appMode}
+          onToggleMode={(mode) => setAppMode(mode)}
         />
 
         {/* Main Content Area */}
         <main className={`flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 ${stepState === 'questionnaire' ? 'py-1 md:py-2.5' : 'py-4 sm:py-6 md:py-8'} flex flex-col items-center justify-center z-10`}>
-          <AnimatePresence mode="wait">
-            {/* STEP 1: INTRO / SECTOR SELECTOR */}
-            {stepState === 'intro' && (
-              <motion.div
-                key="intro"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.3 }}
-                className="w-full"
-              >
-                <SectorSelector
-                  metadata={metadata}
-                  onChange={setMetadata}
-                  onStart={handleStart}
-                />
-              </motion.div>
-            )}
-
-            {/* STEP 2: FLOATING QUESTION CARDS (100% NO-SCROLL VIEWPORT) */}
-            {stepState === 'questionnaire' && (
-              <motion.div
-                key="questionnaire"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="w-full flex flex-col items-center justify-center my-auto"
-              >
-                <ProgressBar
-                  currentStep={currentQuestionIndex + 1}
-                  totalSteps={QUESTIONS.length}
-                  currentPillar={currentQuestion.pillar}
-                />
-
-                <AnimatePresence mode="wait">
-                  <QuestionCard
-                    key={currentQuestion.id}
-                    question={currentQuestion}
-                    value={answers[currentQuestion.id] || 3}
-                    onChange={handleAnswerChange}
-                    onNext={handleNext}
-                    onPrev={handlePrev}
-                    isFirst={currentQuestionIndex === 0}
-                    isLast={currentQuestionIndex === QUESTIONS.length - 1}
+          {/* ================================================================
+              CORPORATE B2B MODE (SESMT / RH / CIPA / DIRETORIA)
+              ================================================================ */}
+          {appMode === 'corporate' ? (
+            <CorporateDashboard />
+          ) : (
+            /* ================================================================
+               EMPLOYEE INDIVIDUAL MODE (AUTOAVALIAÇÃO & BEM-ESTAR)
+               ================================================================ */
+            <AnimatePresence mode="wait">
+              {/* STEP 1: INTRO / SECTOR SELECTOR */}
+              {stepState === 'intro' && (
+                <motion.div
+                  key="intro"
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -15 }}
+                  transition={{ duration: 0.3 }}
+                  className="w-full"
+                >
+                  <SectorSelector
+                    metadata={metadata}
+                    onChange={setMetadata}
+                    onStart={handleStart}
                   />
-                </AnimatePresence>
-              </motion.div>
-            )}
+                </motion.div>
+              )}
 
-            {/* STEP 3: ANALYTICAL PROCESSING LOADER */}
-            {stepState === 'loading' && (
-              <motion.div
-                key="loading"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="flex flex-col items-center justify-center py-16 sm:py-20 text-center px-4"
-              >
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 mb-5 sm:mb-6">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                    className="w-full h-full rounded-full border-4 border-cyan-500/20 border-t-cyan-400 border-r-purple-500 shadow-[0_0_30px_rgba(6,182,212,0.4)]"
+              {/* STEP 2: FLOATING QUESTION CARDS (100% NO-SCROLL VIEWPORT) */}
+              {stepState === 'questionnaire' && (
+                <motion.div
+                  key="questionnaire"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="w-full flex flex-col items-center justify-center my-auto"
+                >
+                  <ProgressBar
+                    currentStep={currentQuestionIndex + 1}
+                    totalSteps={QUESTIONS.length}
+                    currentPillar={currentQuestion.pillar}
                   />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-cyan-300 animate-pulse" />
+
+                  <AnimatePresence mode="wait">
+                    <QuestionCard
+                      key={currentQuestion.id}
+                      question={currentQuestion}
+                      value={answers[currentQuestion.id] || 3}
+                      onChange={handleAnswerChange}
+                      onNext={handleNext}
+                      onPrev={handlePrev}
+                      isFirst={currentQuestionIndex === 0}
+                      isLast={currentQuestionIndex === QUESTIONS.length - 1}
+                    />
+                  </AnimatePresence>
+                </motion.div>
+              )}
+
+              {/* STEP 3: ANALYTICAL PROCESSING LOADER */}
+              {stepState === 'loading' && (
+                <motion.div
+                  key="loading"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  className="flex flex-col items-center justify-center py-16 sm:py-20 text-center px-4"
+                >
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 mb-5 sm:mb-6">
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                      className="w-full h-full rounded-full border-4 border-cyan-500/20 border-t-cyan-400 border-r-purple-500 shadow-[0_0_30px_rgba(6,182,212,0.4)]"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-cyan-300 animate-pulse" />
+                    </div>
                   </div>
-                </div>
 
-                <h3 className="text-xl sm:text-2xl font-bold font-display text-white mb-2">
-                  NR1pro by Luciano
-                </h3>
-                <p className="text-xs sm:text-sm text-cyan-300 font-mono animate-pulse max-w-md">
-                  {loadingText}
-                </p>
-              </motion.div>
-            )}
+                  <h3 className="text-xl sm:text-2xl font-bold font-display text-white mb-2">
+                    NR1pro by Luciano
+                  </h3>
+                  <p className="text-xs sm:text-sm text-cyan-300 font-mono animate-pulse max-w-md">
+                    {loadingText}
+                  </p>
+                </motion.div>
+              )}
 
-            {/* STEP 4: VISUAL DATA ART DASHBOARD */}
-            {stepState === 'dashboard' && assessmentResult && (
-              <motion.div
-                key="dashboard"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="w-full space-y-4 sm:space-y-6 md:space-y-8 pb-10"
-              >
-                {/* 1. Diagnostic Empathetic Badge */}
-                <DiagnosticBadge
-                  diagnosis={assessmentResult.diagnosis}
-                  synchronyScore={assessmentResult.userScores.synchronyIndex}
-                />
+              {/* STEP 4: VISUAL DATA ART DASHBOARD */}
+              {stepState === 'dashboard' && assessmentResult && (
+                <motion.div
+                  key="dashboard"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                  className="w-full space-y-4 sm:space-y-6 md:space-y-8 pb-10"
+                >
+                  {/* 1. Diagnostic Empathetic Badge */}
+                  <DiagnosticBadge
+                    diagnosis={assessmentResult.diagnosis}
+                    synchronyScore={assessmentResult.userScores.synchronyIndex}
+                  />
 
-                {/* 2. Main Visual Split: Gauge & Translucent Radar Chart */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-                  {/* Happiness & Synchrony Gauge */}
-                  <div className="lg:col-span-4 flex">
-                    <GlassCard
-                      glow={isCritical ? 'rose' : isWarning ? 'purple' : 'cyan'}
-                      className={`w-full flex flex-col justify-between items-center text-center p-4 sm:p-6 ${isCritical ? 'border-rose-500/40 bg-rose-950/20 shadow-[0_0_30px_rgba(244,63,94,0.25)]' : ''}`}
-                    >
-                      <div className="w-full text-left mb-2">
-                        <span className={`text-[9.5px] sm:text-[10px] uppercase font-mono font-bold tracking-wider ${isCritical ? 'text-rose-400 font-extrabold' : 'text-cyan-400'}`}>
-                          {isCritical ? '⚠️ INDICADOR DE RISCO CRÍTICO' : 'Indicador Sintético NR1pro'}
-                        </span>
-                        <h4 className="text-sm sm:text-base font-bold text-white font-display">
-                          Termômetro de Sincronia
-                        </h4>
-                      </div>
-
-                      <SynchronyGauge
-                        score={assessmentResult.userScores.synchronyIndex}
-                        happinessScore={assessmentResult.userScores.happinessIndex}
-                        diagnosis={assessmentResult.diagnosis}
-                      />
-
-                      {/* Breakdown mini pills */}
-                      <div className="w-full grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10 text-[11px]">
-                        <div className={`p-2 rounded-xl border text-center ${assessmentResult.userScores.happinessIndex < 45 ? 'bg-rose-500/10 border-rose-500/30' : 'bg-white/5 border-white/10'}`}>
-                          <span className="text-slate-400 block text-[9.5px] sm:text-[10px]">Felicidade</span>
-                          <strong className={`font-mono text-xs sm:text-sm ${assessmentResult.userScores.happinessIndex < 45 ? 'text-rose-400' : 'text-white'}`}>
-                            {assessmentResult.userScores.happinessIndex}%
-                          </strong>
+                  {/* 2. Main Visual Split: Gauge & Translucent Radar Chart */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+                    {/* Happiness & Synchrony Gauge */}
+                    <div className="lg:col-span-4 flex">
+                      <GlassCard
+                        glow={isCritical ? 'rose' : isWarning ? 'purple' : 'cyan'}
+                        className={`w-full flex flex-col justify-between items-center text-center p-4 sm:p-6 ${isCritical ? 'border-rose-500/40 bg-rose-950/20 shadow-[0_0_30px_rgba(244,63,94,0.25)]' : ''}`}
+                      >
+                        <div className="w-full text-left mb-2">
+                          <span className={`text-[9.5px] sm:text-[10px] uppercase font-mono font-bold tracking-wider ${isCritical ? 'text-rose-400 font-extrabold' : 'text-cyan-400'}`}>
+                            {isCritical ? '⚠️ INDICADOR DE RISCO CRÍTICO' : 'Indicador Sintético NR1pro'}
+                          </span>
+                          <h4 className="text-sm sm:text-base font-bold text-white font-display">
+                            Termômetro de Sincronia
+                          </h4>
                         </div>
-                        <div className={`p-2 rounded-xl border text-center ${assessmentResult.userScores.expectationIndex < 45 ? 'bg-amber-500/10 border-amber-500/30' : 'bg-white/5 border-white/10'}`}>
-                          <span className="text-slate-400 block text-[9.5px] sm:text-[10px]">Alinhamento</span>
-                          <strong className={`font-mono text-xs sm:text-sm ${assessmentResult.userScores.expectationIndex < 45 ? 'text-amber-400' : 'text-cyan-300'}`}>
-                            {assessmentResult.userScores.expectationIndex}%
-                          </strong>
+
+                        <SynchronyGauge
+                          score={assessmentResult.userScores.synchronyIndex}
+                          happinessScore={assessmentResult.userScores.happinessIndex}
+                          diagnosis={assessmentResult.diagnosis}
+                        />
+
+                        {/* Breakdown mini pills */}
+                        <div className="w-full grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10 text-[11px]">
+                          <div className={`p-2 rounded-xl border text-center ${assessmentResult.userScores.happinessIndex < 45 ? 'bg-rose-500/10 border-rose-500/30' : 'bg-white/5 border-white/10'}`}>
+                            <span className="text-slate-400 block text-[9.5px] sm:text-[10px]">Felicidade</span>
+                            <strong className={`font-mono text-xs sm:text-sm ${assessmentResult.userScores.happinessIndex < 45 ? 'text-rose-400' : 'text-white'}`}>
+                              {assessmentResult.userScores.happinessIndex}%
+                            </strong>
+                          </div>
+                          <div className={`p-2 rounded-xl border text-center ${assessmentResult.userScores.expectationIndex < 45 ? 'bg-amber-500/10 border-amber-500/30' : 'bg-white/5 border-white/10'}`}>
+                            <span className="text-slate-400 block text-[9.5px] sm:text-[10px]">Alinhamento</span>
+                            <strong className={`font-mono text-xs sm:text-sm ${assessmentResult.userScores.expectationIndex < 45 ? 'text-amber-400' : 'text-cyan-300'}`}>
+                              {assessmentResult.userScores.expectationIndex}%
+                            </strong>
+                          </div>
                         </div>
-                      </div>
-                    </GlassCard>
+                      </GlassCard>
+                    </div>
+
+                    {/* Radar Chart Translúcido (4 Pilares) */}
+                    <div className="lg:col-span-8 flex">
+                      <GlassCard glow="purple" className="w-full flex flex-col justify-between p-4 sm:p-6">
+                        <RadarRiskChart
+                          userScores={assessmentResult.userScores}
+                          benchmarkScores={{
+                            pilarA_pct: assessmentResult.benchmarks.pilarA_avg,
+                            pilarB_pct: assessmentResult.benchmarks.pilarB_avg,
+                            pilarC_pct: assessmentResult.benchmarks.pilarC_avg,
+                            pilarD_pct: assessmentResult.benchmarks.pilarD_avg,
+                          }}
+                        />
+                      </GlassCard>
+                    </div>
                   </div>
 
-                  {/* Radar Chart Translúcido (4 Pilares) */}
-                  <div className="lg:col-span-8 flex">
-                    <GlassCard glow="purple" className="w-full flex flex-col justify-between p-4 sm:p-6">
-                      <RadarRiskChart
-                        userScores={assessmentResult.userScores}
-                        benchmarkScores={{
-                          pilarA_pct: assessmentResult.benchmarks.pilarA_avg,
-                          pilarB_pct: assessmentResult.benchmarks.pilarB_avg,
-                          pilarC_pct: assessmentResult.benchmarks.pilarC_avg,
-                          pilarD_pct: assessmentResult.benchmarks.pilarD_avg,
-                        }}
-                      />
-                    </GlassCard>
-                  </div>
-                </div>
+                  {/* 3. Classificação Técnica GRO / PGR (Matriz Probabilidade x Severidade) */}
+                  <RiskMatrixCard
+                    userScores={assessmentResult.userScores}
+                    diagnosis={assessmentResult.diagnosis}
+                  />
 
-                {/* 3. Classificação Técnica GRO / PGR (Matriz Probabilidade x Severidade) */}
-                <RiskMatrixCard
-                  userScores={assessmentResult.userScores}
-                  diagnosis={assessmentResult.diagnosis}
-                />
+                  {/* 4. Comparador Temporal Antes vs Depois (Evolução Individual) */}
+                  <EvolutionTrackerCard
+                    currentScores={assessmentResult.userScores}
+                  />
 
-                {/* 4. O Cenário Ideal da NR-1 vs Seu Resultado & Fator Idade/Fase de Vida */}
-                <IdealComparisonCard
-                  userScores={assessmentResult.userScores}
-                  ageGroup={metadata.ageGroup}
-                />
+                  {/* 5. O Cenário Ideal da NR-1 vs Seu Resultado & Fator Idade/Fase de Vida */}
+                  <IdealComparisonCard
+                    userScores={assessmentResult.userScores}
+                    ageGroup={metadata.ageGroup}
+                  />
 
-                {/* 5. Simulador Interativo de Alavancas de Mudança ("E se eu ajustar minha rotina?") */}
-                <WhatIfSimulator
-                  userScores={assessmentResult.userScores}
-                />
+                  {/* 6. Simulador Interativo de Alavancas de Mudança ("E se eu ajustar minha rotina?") */}
+                  <WhatIfSimulator
+                    userScores={assessmentResult.userScores}
+                  />
 
-                {/* 6. Rastreador de Sinais Somáticos do Corpo (Fadiga Física) */}
-                <SomaticHealthTracker
-                  userScores={assessmentResult.userScores}
-                />
+                  {/* 7. Rastreador de Sinais Somáticos do Corpo (Fadiga Física) */}
+                  <SomaticHealthTracker
+                    userScores={assessmentResult.userScores}
+                  />
 
-                {/* 7. Universe Starfield Scatter Plot ("Onde você está no Universo") */}
-                <GlassCard glow="purple" className="w-full p-4 sm:p-6">
-                  <UniverseScatter
-                    userPoint={assessmentResult.userPoint}
-                    universePoints={assessmentResult.universePoints}
+                  {/* 8. Jornada Gamificada de 21 Dias de Micro-Hábitos NR-1 */}
+                  <HabitJourneyCard />
+
+                  {/* 9. Universe Starfield Scatter Plot ("Onde você está no Universo") */}
+                  <GlassCard glow="purple" className="w-full p-4 sm:p-6">
+                    <UniverseScatter
+                      userPoint={assessmentResult.userPoint}
+                      universePoints={assessmentResult.universePoints}
+                      sector={metadata.sector}
+                    />
+                  </GlassCard>
+
+                  {/* 10. Benchmarking Insight Floating Cards */}
+                  <BenchmarkCards
+                    benchmarks={assessmentResult.benchmarks}
+                    userScores={assessmentResult.userScores}
                     sector={metadata.sector}
                   />
-                </GlassCard>
 
-                {/* 8. Benchmarking Insight Floating Cards */}
-                <BenchmarkCards
-                  benchmarks={assessmentResult.benchmarks}
-                  userScores={assessmentResult.userScores}
-                  sector={metadata.sector}
-                />
+                  {/* 11. NR-1 Action Plan (3 Practical Actionable Advices + Dialog & AI Modals) */}
+                  <ActionPlan
+                    recommendations={assessmentResult.recommendations}
+                    onOpenDialogueModal={() => setIsDialogueModalOpen(true)}
+                    onOpenRightsModal={() => setIsRightsModalOpen(true)}
+                    onOpenMentorModal={() => setIsMentorModalOpen(true)}
+                    onOpenZenModal={() => setIsZenModalOpen(true)}
+                  />
 
-                {/* 9. NR-1 Action Plan (3 Practical Actionable Advices + Dialog Modal Triggers) */}
-                <ActionPlan
-                  recommendations={assessmentResult.recommendations}
-                  onOpenDialogueModal={() => setIsDialogueModalOpen(true)}
-                  onOpenRightsModal={() => setIsRightsModalOpen(true)}
-                />
+                  {/* Dashboard Actions Bar (2x2 Grid on Mobile, Flex on Desktop) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-4 border-t border-white/10 text-xs text-slate-400">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="text-[10.5px] sm:text-xs">NR1pro • Em conformidade com a NR-1 / Portaria MTP 4.219 (GRO)</span>
+                    </div>
 
-                {/* Dashboard Actions Bar (2x2 Grid on Mobile, Flex on Desktop) */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-4 border-t border-white/10 text-xs text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-[10.5px] sm:text-xs">NR1pro • Em conformidade com a NR-1 / Portaria MTP 4.219 (GRO)</span>
+                    <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                      <button
+                        onClick={() => setIsMentorModalOpen(true)}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-300 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
+                      >
+                        <Bot className="w-3.5 h-3.5 shrink-0 text-purple-400" />
+                        <span>Mentor IA</span>
+                      </button>
+
+                      <button
+                        onClick={() => setIsZenModalOpen(true)}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
+                      >
+                        <Wind className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                        <span>Cápsula Zen</span>
+                      </button>
+
+                      <button
+                        onClick={handlePrint}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
+                      >
+                        <Printer className="w-3.5 h-3.5 shrink-0 text-white" />
+                        <span>Imprimir / PDF</span>
+                      </button>
+
+                      <button
+                        onClick={handleReset}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] cursor-pointer whitespace-nowrap min-h-[44px]"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                        <span>Refazer</span>
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                    <button
-                      onClick={() => setIsDialogueModalOpen(true)}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                      <span>Roteiro 1-on-1</span>
-                    </button>
-
-                    <button
-                      onClick={() => setIsRightsModalOpen(true)}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
-                    >
-                      <Scale className="w-3.5 h-3.5 shrink-0" />
-                      <span>Direitos NR-1</span>
-                    </button>
-
-                    <button
-                      onClick={handlePrint}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
-                    >
-                      <Printer className="w-3.5 h-3.5 shrink-0 text-white" />
-                      <span>Imprimir / PDF</span>
-                    </button>
-
-                    <button
-                      onClick={handleReset}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(6,182,212,0.3)] cursor-pointer whitespace-nowrap min-h-[44px]"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                      <span>Refazer</span>
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </main>
 
         {/* MODALS (HIDDEN IN PRINT) */}
+        <AIMentorModal
+          isOpen={isMentorModalOpen}
+          onClose={() => setIsMentorModalOpen(false)}
+          userScores={assessmentResult?.userScores}
+          diagnosis={assessmentResult?.diagnosis}
+          metadata={metadata}
+        />
+
+        <ZenDecompressionModal
+          isOpen={isZenModalOpen}
+          onClose={() => setIsZenModalOpen(false)}
+        />
+
         <LeadershipDialogueModal
           isOpen={isDialogueModalOpen}
           onClose={() => setIsDialogueModalOpen(false)}

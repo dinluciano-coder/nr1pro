@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Target, CheckCircle, Circle, ArrowUpRight, Copy, Check, ShieldCheck, Sparkles, BookOpen, MessageSquare, Scale } from 'lucide-react';
+import { Target, CheckCircle, Circle, ArrowUpRight, Copy, Check, ShieldCheck, Sparkles, BookOpen, MessageSquare, Scale, Bot, Wind } from 'lucide-react';
 
-export default function ActionPlan({ recommendations = [], onOpenDialogueModal, onOpenRightsModal }) {
+export default function ActionPlan({ recommendations = [], onOpenDialogueModal, onOpenRightsModal, onOpenMentorModal, onOpenZenModal }) {
   const [completed, setCompleted] = useState({});
   const [copied, setCopied] = useState(false);
 
@@ -31,14 +31,34 @@ export default function ActionPlan({ recommendations = [], onOpenDialogueModal, 
           </p>
         </div>
 
-        {/* Action Tools Bar */}
+        {/* Action Tools Bar with AI & Zen triggers */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          {onOpenMentorModal && (
+            <button
+              onClick={onOpenMentorModal}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-[11px] sm:text-xs font-bold text-purple-300 transition-all cursor-pointer whitespace-nowrap shadow-sm"
+            >
+              <Bot className="w-3.5 h-3.5 text-purple-400" />
+              <span>Mentor IA</span>
+            </button>
+          )}
+
+          {onOpenZenModal && (
+            <button
+              onClick={onOpenZenModal}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-[11px] sm:text-xs font-bold text-cyan-300 transition-all cursor-pointer whitespace-nowrap shadow-sm"
+            >
+              <Wind className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Descompressão Zen</span>
+            </button>
+          )}
+
           {onOpenDialogueModal && (
             <button
               onClick={onOpenDialogueModal}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] sm:text-xs font-bold text-cyan-300 transition-all cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] sm:text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer whitespace-nowrap"
             >
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
               <span>Roteiro 1-on-1</span>
             </button>
           )}

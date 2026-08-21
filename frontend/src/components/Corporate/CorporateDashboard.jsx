@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Building2, Users, ShieldAlert, Award, TrendingUp, Download, Printer, FileText, CheckCircle2, AlertTriangle, Sparkles, Filter, Trash2, Lock, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Building2, Users, ShieldAlert, Award, TrendingUp, Download, Printer, FileText, CheckCircle2, AlertTriangle, Sparkles, Filter, Trash2, Lock, ShieldCheck, RefreshCw, QrCode, Scale, FileCheck } from 'lucide-react';
 import CorporateHeatmap from './CorporateHeatmap';
 import CorporateRoiCalculator from './CorporateRoiCalculator';
+import FiscalInspectionSimulator from './FiscalInspectionSimulator';
 import EvaluationsAuditTable from './EvaluationsAuditTable';
 import MasterPasswordResetModal from './MasterPasswordResetModal';
+import CampaignCenterModal from './CampaignCenterModal';
 import { getCorporateRealAggregatedData, getCorporateEvaluations } from '../../services/storage';
 import { fetchCorporateSummaryAPI, fetchCorporateEvaluationsAPI } from '../../services/api';
 
-export default function CorporateDashboard() {
+export default function CorporateDashboard({ onPrintPgrReport, onPrintCampaignPoster }) {
   const [data, setData] = useState(() => getCorporateRealAggregatedData());
   const [evaluationsList, setEvaluationsList] = useState(() => getCorporateEvaluations());
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const loadData = async () => {
@@ -57,10 +60,6 @@ export default function CorporateDashboard() {
     loadData();
   }, []);
 
-  const handlePrintAudit = () => {
-    window.print();
-  };
-
   const handleResetSuccess = () => {
     loadData();
   };
@@ -73,7 +72,7 @@ export default function CorporateDashboard() {
       className="w-full space-y-6 sm:space-y-8 pb-12"
     >
       {/* Top B2B Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-purple-950/60 via-slate-900/90 to-cyan-950/60 border border-purple-500/30 p-5 sm:p-8 backdrop-blur-2xl relative overflow-hidden shadow-2xl">
+      <div className="rounded-3xl bg-gradient-to-r from-purple-950/60 via-slate-900/90 to-cyan-950/60 border border-purple-500/30 p-4 sm:p-6 md:p-8 backdrop-blur-2xl relative overflow-hidden shadow-2xl">
         <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-purple-400 to-transparent pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -86,31 +85,39 @@ export default function CorporateDashboard() {
               Gestão de Riscos Ocupacionais (NR-1 / GRO)
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed text-pretty">
-              Monitoramento contínuo em tempo real com <strong>dados reais coletados</strong> a partir de hoje, relatórios de auditoria e conformidade legal.
+              Monitoramento contínuo em tempo real com <strong>dados reais coletados</strong> a partir de hoje, emissão de anexo oficial do PGR e auditoria trabalhista.
             </p>
           </div>
 
-          {/* Action Buttons: Refresh, Print, Reset with Master Password */}
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          {/* Action Buttons: Refresh, Anexo PGR, Central de Campanha, Reset Master */}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
               onClick={loadData}
               title="Atualizar dados em tempo real"
-              className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer"
+              className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer min-h-[44px]"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
             </button>
 
             <button
-              onClick={handlePrintAudit}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer whitespace-nowrap"
+              onClick={() => setIsCampaignModalOpen(true)}
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
             >
-              <Printer className="w-4 h-4 shrink-0" />
-              <span>Exportar Laudo Consolidado</span>
+              <QrCode className="w-4 h-4 shrink-0 text-cyan-400" />
+              <span>Central de Campanha (QR Code)</span>
+            </button>
+
+            <button
+              onClick={() => onPrintPgrReport && onPrintPgrReport(data)}
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer whitespace-nowrap min-h-[44px]"
+            >
+              <FileCheck className="w-4 h-4 shrink-0 text-white" />
+              <span>Gerar Laudo PGR (2 Págs A4)</span>
             </button>
 
             <button
               onClick={() => setIsResetModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold transition-all cursor-pointer whitespace-nowrap min-h-[44px]"
             >
               <Lock className="w-3.5 h-3.5 shrink-0 text-rose-400" />
               <span>Zerar Base (Senha Master)</span>
@@ -169,17 +176,26 @@ export default function CorporateDashboard() {
         </div>
       )}
 
-      {/* 2. Real Evaluations Audit Log Table */}
+      {/* 2. Fiscal Inspection Simulator (Checkup MTE / CIPA+A) */}
+      <FiscalInspectionSimulator />
+
+      {/* 3. Real Evaluations Audit Log Table */}
       <EvaluationsAuditTable evaluations={evaluationsList} />
 
-      {/* 3. Corporate ROI Financial Calculator */}
+      {/* 4. Corporate ROI Financial Calculator */}
       <CorporateRoiCalculator evaluatedCount={data.evaluatedEmployees} />
 
-      {/* Master Password Reset Modal */}
+      {/* Modals */}
       <MasterPasswordResetModal
         isOpen={isResetModalOpen}
         onClose={() => setIsResetModalOpen(false)}
         onResetSuccess={handleResetSuccess}
+      />
+
+      <CampaignCenterModal
+        isOpen={isCampaignModalOpen}
+        onClose={() => setIsCampaignModalOpen(false)}
+        onPrintPoster={onPrintCampaignPoster}
       />
     </motion.div>
   );

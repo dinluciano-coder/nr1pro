@@ -103,10 +103,13 @@
 }
 
 /* ==========================================================================
-   PRINT / PDF STYLING: EXACT 2-PAGE EXECUTIVE LAYOUT (MOBILE & DESKTOP)
+   PRINT / PDF STYLING: EXACT 1 & 2-PAGE EXECUTIVE LAYOUTS (MOBILE & DESKTOP)
    ========================================================================== */
 @media screen {
-  .print-only {
+  .print-only,
+  .print-pgr-only,
+  .print-certificate-only,
+  .print-poster-only {
     display: none !important;
   }
 }
@@ -144,14 +147,18 @@
   }
 
   /* Show executive print document */
-  .print-only {
+  .print-only,
+  .print-pgr-only,
+  .print-certificate-only,
+  .print-poster-only {
     display: block !important;
     width: 100% !important;
     background: #ffffff !important;
     color: #0f172a !important;
   }
 
-  .print-page-1 {
+  .print-page-1,
+  .print-pgr-page1 {
     height: 278mm !important;
     max-height: 278mm !important;
     display: flex !important;
@@ -164,7 +171,8 @@
     overflow: hidden !important;
   }
 
-  .print-page-2 {
+  .print-page-2,
+  .print-pgr-page2 {
     height: 278mm !important;
     max-height: 278mm !important;
     display: flex !important;
@@ -174,6 +182,18 @@
     page-break-inside: avoid !important;
     break-before: page !important;
     page-break-before: always !important;
+    overflow: hidden !important;
+  }
+
+  .print-certificate-page,
+  .print-poster-page {
+    height: 278mm !important;
+    max-height: 278mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     overflow: hidden !important;
   }
 }

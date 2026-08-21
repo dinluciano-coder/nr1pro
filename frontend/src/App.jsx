@@ -23,12 +23,16 @@ import LeadershipDialogueModal from './components/Dashboard/LeadershipDialogueMo
 import RightsGuideModal from './components/Dashboard/RightsGuideModal';
 import AIMentorModal from './components/AI/AIMentorModal';
 import ZenDecompressionModal from './components/Zen/ZenDecompressionModal';
+import NR1AcademyModal from './components/Training/NR1AcademyModal';
 import PrintReportView from './components/Dashboard/PrintReportView';
+import CorporatePgrReportView from './components/Corporate/CorporatePgrReportView';
+import TrainingCertificateView from './components/Training/TrainingCertificateView';
+import CampaignPosterView from './components/Corporate/CampaignPosterView';
 import GlassCard from './components/UI/GlassCard';
 import { QUESTIONS } from './data/questions';
 import { submitAssessment } from './services/api';
-import { saveLocalAssessment } from './services/storage';
-import { Sparkles, ShieldCheck, ArrowRight, Share2, Download, Printer, RefreshCw, AlertTriangle, MessageSquare, Scale, Bot, Wind, Building2 } from 'lucide-react';
+import { saveLocalAssessment, getCorporateRealAggregatedData } from './services/storage';
+import { Sparkles, ShieldCheck, ArrowRight, Share2, Download, Printer, RefreshCw, AlertTriangle, MessageSquare, Scale, Bot, Wind, Building2, GraduationCap, QrCode, FileCheck } from 'lucide-react';
 
 const INITIAL_ANSWERS = {
   q1: 3,
@@ -62,11 +66,18 @@ export default function App() {
   const [assessmentResult, setAssessmentResult] = useState(null);
   const [loadingText, setLoadingText] = useState('Processando dados psicossociais (NR-1)...');
 
+  // Multi-document dedicated print active state: 'assessment' | 'pgr' | 'certificate' | 'poster'
+  const [activePrintDoc, setActivePrintDoc] = useState('assessment');
+  const [certificateData, setCertificateData] = useState(null);
+  const [campaignData, setCampaignData] = useState(null);
+  const [corporatePrintData, setCorporatePrintData] = useState(null);
+
   // Modals state
   const [isDialogueModalOpen, setIsDialogueModalOpen] = useState(false);
   const [isRightsModalOpen, setIsRightsModalOpen] = useState(false);
   const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
   const [isZenModalOpen, setIsZenModalOpen] = useState(false);
+  const [isAcademyModalOpen, setIsAcademyModalOpen] = useState(false);
 
   const currentQuestion = QUESTIONS[currentQuestionIndex];
 
@@ -143,10 +154,31 @@ export default function App() {
     setIsRightsModalOpen(false);
     setIsMentorModalOpen(false);
     setIsZenModalOpen(false);
+    setIsAcademyModalOpen(false);
   };
 
-  const handlePrint = () => {
-    window.print();
+  // Print Handlers
+  const handlePrintAssessment = () => {
+    setActivePrintDoc('assessment');
+    setTimeout(() => window.print(), 100);
+  };
+
+  const handlePrintPgr = (data) => {
+    setCorporatePrintData(data || getCorporateRealAggregatedData());
+    setActivePrintDoc('pgr');
+    setTimeout(() => window.print(), 100);
+  };
+
+  const handlePrintCertificate = (certData) => {
+    setCertificateData(certData);
+    setActivePrintDoc('certificate');
+    setTimeout(() => window.print(), 100);
+  };
+
+  const handlePrintPoster = (cData) => {
+    setCampaignData(cData);
+    setActivePrintDoc('poster');
+    setTimeout(() => window.print(), 100);
   };
 
   const isCritical = assessmentResult?.diagnosis?.severity === 'critical';
@@ -154,8 +186,10 @@ export default function App() {
 
   return (
     <>
-      {/* 1. DEDICATED PRINT / PDF REPORT LAYOUT (VISIBLE ONLY WHEN PRINTING) */}
-      {assessmentResult && (
+      {/* ====================================================================
+          DEDICATED PRINT / PDF DOCUMENTS (VISIBLE ONLY WHEN PRINTING)
+          ==================================================================== */}
+      {activePrintDoc === 'assessment' && assessmentResult && (
         <PrintReportView
           userScores={assessmentResult.userScores}
           diagnosis={assessmentResult.diagnosis}
@@ -164,12 +198,32 @@ export default function App() {
         />
       )}
 
-      {/* 2. INTERACTIVE WEB UI (HIDDEN AUTOMATICALLY WHEN PRINTING) */}
+      {activePrintDoc === 'pgr' && (
+        <CorporatePgrReportView
+          corporateData={corporatePrintData || getCorporateRealAggregatedData()}
+        />
+      )}
+
+      {activePrintDoc === 'certificate' && certificateData && (
+        <TrainingCertificateView
+          certificateData={certificateData}
+        />
+      )}
+
+      {activePrintDoc === 'poster' && campaignData && (
+        <CampaignPosterView
+          campaignData={campaignData}
+        />
+      )}
+
+      {/* ====================================================================
+          INTERACTIVE WEB UI (HIDDEN AUTOMATICALLY WHEN PRINTING)
+          ==================================================================== */}
       <div className="no-print min-h-screen flex flex-col justify-between relative overflow-x-hidden">
         {/* Background Animated Gradient Mesh */}
         <BackgroundMesh />
 
-        {/* Global Glass Header with Mode Switcher */}
+        {/* Global Glass Header with Mode Switcher & Academy Shortcut */}
         <Header
           currentStep={currentQuestionIndex + 1}
           totalSteps={QUESTIONS.length}
@@ -177,6 +231,7 @@ export default function App() {
           isDashboard={stepState === 'dashboard'}
           appMode={appMode}
           onToggleMode={(mode) => setAppMode(mode)}
+          onOpenAcademyModal={() => setIsAcademyModalOpen(true)}
         />
 
         {/* Main Content Area */}
@@ -185,7 +240,10 @@ export default function App() {
               CORPORATE B2B MODE (SESMT / RH / CIPA / DIRETORIA)
               ================================================================ */}
           {appMode === 'corporate' ? (
-            <CorporateDashboard />
+            <CorporateDashboard
+              onPrintPgrReport={handlePrintPgr}
+              onPrintCampaignPoster={handlePrintPoster}
+            />
           ) : (
             /* ================================================================
                EMPLOYEE INDIVIDUAL MODE (AUTOAVALIAÇÃO & BEM-ESTAR)
@@ -420,7 +478,7 @@ export default function App() {
                       </button>
 
                       <button
-                        onClick={handlePrint}
+                        onClick={handlePrintAssessment}
                         className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap min-h-[44px]"
                       >
                         <Printer className="w-3.5 h-3.5 shrink-0 text-white" />
@@ -442,7 +500,9 @@ export default function App() {
           )}
         </main>
 
-        {/* MODALS (HIDDEN IN PRINT) */}
+        {/* ====================================================================
+            GLOBAL MODALS (HIDDEN IN PRINT)
+            ==================================================================== */}
         <AIMentorModal
           isOpen={isMentorModalOpen}
           onClose={() => setIsMentorModalOpen(false)}
@@ -454,6 +514,12 @@ export default function App() {
         <ZenDecompressionModal
           isOpen={isZenModalOpen}
           onClose={() => setIsZenModalOpen(false)}
+        />
+
+        <NR1AcademyModal
+          isOpen={isAcademyModalOpen}
+          onClose={() => setIsAcademyModalOpen(false)}
+          onGenerateCertificate={handlePrintCertificate}
         />
 
         <LeadershipDialogueModal
